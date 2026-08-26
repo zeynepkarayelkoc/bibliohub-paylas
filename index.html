@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+  <html lang="tr">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BiblioHub</title>
+  <style>
+    body{margin:0;background:#F3EEE6;color:#201D1A;font-family:system-ui,sans-serif}
+  .sarici{max-width:560px;margin:0 auto;padding:40px 22px 80px}
+  .yukleniyor{padding:60px 0;text-align:center;color:rgba(32,29,26,.4);font-size:14px}
+</style>
+  </head>
+  <body>
+  <div class="sarici" id="kok"><div class="yukleniyor">Yukleniyor...</div></div>
+  <script>
+  var FN = "https://btubsyftjbisdqndfulb.supabase.co/functions/v1/paylas";
+var params = new URLSearchParams(location.search);
+var slug = params.get("slug") || "";
+
+function formuBagla() {
+    document.querySelectorAll("form.claim").forEach(function (form) {
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var btn = form.querySelector("button");
+      var eskiYazi = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Gonderiliyor...";
+      var fd = new FormData(form);
+      fetch(FN, { method: "POST", body: fd })
+        .then(function () { return yukle(); })
+        .catch(function () {
+          btn.disabled = false;
+          btn.textContent = eskiYazi;
+          alert("Bir seyler ters gitti, tekrar dener misin?");
+        });
+});
+});
+}
+
+function yukle() {
+    if (!slug) {
+    document.getElementById("kok").innerHTML =
+            "<div class='yukleniyor'>Bu linkte paylasim kodu eksik.</div>";
+    return Promise.resolve();
+    }
+  return fetch(FN + "?slug=" + encodeURIComponent(slug))
+        .then(function (res) { return res.text(); })
+    .then(function (text) {
+            var doc = new DOMParser().parseFromString(text, "text/html");
+      document.title = doc.title || "BiblioHub";
+      var stil = doc.querySelector("style");
+      var eskiStil = document.getElementById("uzak-stil");
+      if (eskiStil) eskiStil.remove();
+      if (stil) {
+        var s = document.createElement("style");
+        s.id = "uzak-stil";
+        s.textContent = stil.textContent;
+        document.head.appendChild(s);
+      }
+      var govde = doc.querySelector(".sarici");
+      document.getElementById("kok").innerHTML = govde ? govde.innerHTML : text;
+      formuBagla();
+    })
+    .catch(function () {
+      document.getElementById("kok").innerHTML =
+                "<div class='yukleniyor'>Sayfa yuklenemedi, birazdan tekrar dener misin?</div>";
+    });
+}
+
+yukle();
+</script>
+  </body>
+  </html>
+  
